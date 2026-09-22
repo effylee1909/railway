@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Railway Signalling Knowledge Website</title>
-    <link rel="stylesheet" href="styles.css?v=20260916-phase-3" />
+    <link rel="stylesheet" href="styles.css?v=20260922-system-overview" />
   </head>
   <body>
     <main class="app-shell">
@@ -146,16 +146,16 @@
         <header class="workspace-header">
           <div>
             <p class="eyebrow">Railway Signalling Knowledge Website</p>
-            <h2 id="module-title">Railway Systems｜鐵道系統</h2>
+            <h2 id="module-title">System Overview｜系統總覽</h2>
           </div>
           <div class="status-strip" aria-label="Current system status">
             <div>
               <span id="route-status-dot" class="status-dot green"></span>
-              <strong id="system-status">Systems Overview｜系統總覽</strong>
+              <strong id="system-status">Signalling Functional Flow｜號誌功能流程</strong>
               <small>System State｜系統狀態</small>
             </div>
             <div>
-              <strong id="selected-term">Systems Overview｜系統總覽</strong>
+              <strong id="selected-term">Signalling Functional Flow｜號誌功能流程</strong>
               <small>Selected Term｜目前主題</small>
             </div>
           </div>
@@ -301,16 +301,18 @@
 
           <div class="control-panel">
             <div class="module-panel active" id="panel-railway-systems">
-              <h3>Railway Systems｜鐵道系統</h3>
+              <h3>System Overview｜系統總覽</h3>
               <p>
-                鐵道專案通常由多個工程系統共同組成。這個總覽把基礎設施、車輛、供電、通訊、號誌與行車控制放在同一個入口下，方便理解各系統的分工。
+                鐵道號誌系統從偵測列車開始，經過安全判斷與現場控制，再由列車防護及監控調度共同支持列車安全運行。
               </p>
               <div class="flow-panel">
-                <span class="insight-label">System Domains｜系統分工</span>
+                <span class="insight-label">Functional Flow｜功能流程</span>
                 <ol>
-                  <li>Infrastructure 對應軌道、車站、土建與機廠等現場空間。</li>
-                  <li>Signalling 負責列車偵測、進路、聯鎖與安全控制邏輯。</li>
-                  <li>Operations Control 連接調度、監督與控制中心的營運視角。</li>
+                  <li>Detect：確認列車所在位置與軌道占用狀態。</li>
+                  <li>Decide：由 Interlocking 判斷進路是否安全。</li>
+                  <li>Control：控制 Signal 與 Point Machine 的現場狀態。</li>
+                  <li>Protect：由 ATP 監控列車是否在允許限制內運行。</li>
+                  <li>Supervise：由 ATS / CTC 支援整體監控與調度。</li>
                 </ol>
               </div>
             </div>
@@ -678,7 +680,7 @@
         <section class="knowledge-section" aria-label="Current module knowledge notes">
           <div class="knowledge-header">
             <p class="eyebrow">Knowledge Notes｜知識筆記</p>
-            <h3 id="knowledge-title">Railway Systems｜鐵道系統</h3>
+            <h3 id="knowledge-title">System Overview｜系統總覽</h3>
           </div>
           <div class="knowledge-grid" id="knowledge-grid"></div>
         </section>
@@ -693,6 +695,6 @@
       </section>
     </main>
 
-    <script src="app.js?v=20260916-phase-3"></script>
+    <script src="app.js?v=20260922-system-overview"></script>
   </body>
 </html>

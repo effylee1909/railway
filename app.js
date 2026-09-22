@@ -1,7 +1,7 @@
 const modules = {
   "railway-systems": {
-    title: "Railway Systems｜鐵道系統",
-    term: "Systems Overview｜系統總覽",
+    title: "System Overview｜系統總覽",
+    term: "Signalling Functional Flow｜號誌功能流程",
   },
   turnout: {
     title: "Turnout / Points｜道岔",
@@ -67,33 +67,46 @@ const modules = {
 
 const knowledgeNotes = {
   "railway-systems": {
-    title: "Railway Systems｜鐵道系統",
+    title: "System Overview｜系統總覽",
     cards: [
       {
-        zh: "系統總覽",
-        en: "Systems Overview",
+        zh: "偵測列車",
+        en: "01 Detect",
         points: [
-          "鐵道專案通常由基礎設施、車輛、供電、通訊、號誌與行車控制共同組成。",
-          "每個系統都有自己的工程範圍，也會在介面、測試與營運上互相連接。",
-          "先掌握系統邊界，有助於理解設備、文件與責任分工。",
+          "Track Circuit 偵測軌道區段是否有列車占用。",
+          "Axle Counter 透過計算進出區段的車軸數判斷區段是否占用。",
         ],
       },
       {
-        zh: "六大系統",
-        en: "Six Domains",
+        zh: "安全判斷",
+        en: "02 Decide",
         points: [
-          "Infrastructure 對應軌道、車站、土建與機廠等現場空間。",
-          "Rolling Stock、Power Supply、Communication、Signalling、Operations Control 構成主要工程分工。",
-          "Signalling 與 Operations Control 共同連接安全邏輯、列車監督與調度控制。",
+          "Interlocking 接收列車偵測與現場設備狀態。",
+          "系統依聯鎖條件判斷進路是否可以安全建立。",
         ],
       },
       {
-        zh: "系統分工",
-        en: "System Boundaries",
+        zh: "控制現場",
+        en: "03 Control",
         points: [
-          "Infrastructure 偏向現場空間與軌道結構。",
-          "Signalling 偏向安全控制、列車偵測、聯鎖與進路條件。",
-          "Operations Control 偏向控制中心、調度、監督與營運管理。",
+          "Signal 透過號誌顯示提供列車行車指示。",
+          "Point Machine 驅動、鎖定並偵測道岔位置。",
+        ],
+      },
+      {
+        zh: "保護列車",
+        en: "04 Protect",
+        points: [
+          "ATP 監控列車運行是否符合允許的行車限制。",
+          "當列車超出限制時，ATP 可進行防護介入。",
+        ],
+      },
+      {
+        zh: "監控與調度",
+        en: "05 Supervise",
+        points: [
+          "ATS 支援列車運行監控與營運管理。",
+          "CTC 依系統架構提供集中監控與行車控制。",
         ],
       },
     ],
@@ -571,48 +584,64 @@ const knowledgeNotes = {
   },
 };
 
-const railwaySystemsCards = [
+const railwayOverviewStages = [
   {
-    key: "INF",
-    en: "Infrastructure",
-    zh: "基礎設施",
-    description: "Track, station, turnout, depot and civil structures.",
-    tone: "trackside",
+    number: "01",
+    en: "Detect",
+    zh: "偵測列車",
+    question: "Where is the train?",
+    questionZh: "列車在哪裡？",
+    tone: "detect",
+    systems: [
+      { en: "Track Circuit", zh: "軌道電路", description: "Detects whether a track section is occupied by a train.", descriptionZh: "偵測軌道區段是否有列車占用。", target: "detection" },
+      { en: "Axle Counter", zh: "計軸器", description: "Counts train axles to determine track occupancy.", descriptionZh: "透過計算進出區段的車軸數判斷區段是否占用。", target: "detection" },
+    ],
   },
   {
-    key: "RS",
-    en: "Rolling Stock",
-    zh: "車輛系統",
-    description: "Train formation, bogie, braking and onboard equipment.",
-    tone: "station",
+    number: "02",
+    en: "Decide",
+    zh: "安全判斷",
+    question: "Is the route safe?",
+    questionZh: "進路是否安全？",
+    tone: "decide",
+    systems: [
+      { en: "Interlocking", zh: "聯鎖系統", description: "Checks conditions and determines whether a route can be safely established.", descriptionZh: "接收列車偵測與現場設備狀態，確認進路是否可以安全建立。", target: "interlocking" },
+    ],
   },
   {
-    key: "PS",
-    en: "Power Supply",
-    zh: "供電系統",
-    description: "Electrification, OCS, substations, UPS and grounding.",
+    number: "03",
+    en: "Control",
+    zh: "控制現場",
+    question: "What should the wayside equipment do?",
+    questionZh: "現場設備應該處於什麼狀態？",
     tone: "control",
+    systems: [
+      { en: "Signal", zh: "號誌機", description: "Displays an aspect that indicates whether the train may proceed.", descriptionZh: "透過號誌顯示提供列車行車指示。" },
+      { en: "Point Machine", zh: "轉轍器", description: "Drives, locks and detects the position of the turnout.", descriptionZh: "驅動、鎖定並偵測道岔位置。", target: "point" },
+    ],
   },
   {
-    key: "COM",
-    en: "Communication",
-    zh: "通訊系統",
-    description: "Fiber, IP network, radio, CCTV and passenger systems.",
-    tone: "control",
+    number: "04",
+    en: "Protect",
+    zh: "保護列車",
+    question: "Is the train operating within permitted limits?",
+    questionZh: "列車是否在允許的行車限制內？",
+    tone: "protect",
+    systems: [
+      { en: "ATP", fullName: "Automatic Train Protection", zh: "列車自動防護", description: "Monitors train movement against permitted limits and applies protective intervention when necessary.", descriptionZh: "監控列車運行是否符合允許的行車限制，必要時進行防護介入。", target: "atp" },
+    ],
   },
   {
-    key: "SIG",
-    en: "Signalling",
-    zh: "號誌系統",
-    description: "Signals, train detection, interlocking and routes.",
-    tone: "trackside",
-  },
-  {
-    key: "OCC",
-    en: "Operations Control",
-    zh: "行車控制",
-    description: "Dispatcher, CTC, ATS, ATP and control center logic.",
-    tone: "onboard",
+    number: "05",
+    en: "Supervise",
+    zh: "監控與調度",
+    question: "What is happening across the railway?",
+    questionZh: "整體路線目前如何運行？",
+    tone: "supervise",
+    systems: [
+      { en: "ATS", fullName: "Automatic Train Supervision", zh: "列車自動監督", description: "Supports train movement supervision and operational management.", descriptionZh: "支援列車運行監控與營運管理。", target: "ats" },
+      { en: "CTC", fullName: "Centralized Traffic Control", zh: "中央行車控制", description: "Provides centralized monitoring and operational control, depending on system architecture.", descriptionZh: "依系統架構提供列車運行的集中監控與行車控制。", target: "ctc" },
+    ],
   },
 ];
 
@@ -1026,49 +1055,114 @@ function renderRailwaySystems() {
   if (!systemsCardBoard) return;
   systemsCardBoard.replaceChildren();
 
-  railwaySystemsCards.forEach((card) => {
+  const intro = document.createElement("header");
+  intro.className = "overview-intro";
+  intro.innerHTML = `
+    <p class="overview-intro__eyebrow">System Overview｜系統總覽</p>
+    <h3>How Railway Signalling Keeps Trains Safe</h3>
+    <strong>鐵道號誌系統如何確保列車安全運行</strong>
+    <p>Railway signalling detects trains, makes safety decisions, controls wayside equipment, protects train movement, and supports traffic supervision.</p>
+    <p>鐵道號誌透過列車偵測、安全判斷、現場設備控制、列車防護與運行監控，確保列車安全運行。</p>
+  `;
+
+  const flow = document.createElement("div");
+  flow.className = "overview-flow";
+  flow.setAttribute("aria-label", "Detect, decide, control, protect and supervise functional flow");
+
+  railwayOverviewStages.forEach((stage, index) => {
     const article = document.createElement("article");
-    article.className = `systems-card ${card.tone}`;
+    article.className = `overview-stage overview-stage--${stage.tone}`;
+    article.innerHTML = `
+      <span class="overview-stage__number">${stage.number}</span>
+      <h4>${stage.en}</h4>
+      <strong>${stage.zh}</strong>
+      <div class="overview-stage__question">
+        <span>${stage.question}</span>
+        <small>${stage.questionZh}</small>
+      </div>
+    `;
+    flow.append(article);
 
-    const header = document.createElement("div");
-    header.className = "systems-card__header";
-
-    const icon = document.createElement("div");
-    icon.className = "systems-card__icon";
-    icon.textContent = card.key;
-
-    const status = document.createElement("div");
-    status.className = "systems-card__status";
-    status.textContent = "Overview｜總覽";
-
-    header.append(icon, status);
-
-    const body = document.createElement("div");
-    body.className = "systems-card__body";
-
-    const en = document.createElement("div");
-    en.className = "systems-card__title";
-    en.textContent = card.en;
-
-    const zh = document.createElement("div");
-    zh.className = "systems-card__subtitle";
-    zh.textContent = card.zh;
-
-    const description = document.createElement("p");
-    description.className = "systems-card__description";
-    description.textContent = card.description;
-
-    body.append(en, zh, description);
-    article.append(header, body);
-    systemsCardBoard.append(article);
+    if (index < railwayOverviewStages.length - 1) {
+      const arrow = document.createElement("span");
+      arrow.className = "overview-flow__arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      flow.append(arrow);
+    }
   });
 
+  const strip = document.createElement("section");
+  strip.className = "overview-strip";
+  strip.setAttribute("aria-label", "Simplified railway system strip");
+
+  railwayOverviewStages.forEach((stage, index) => {
+    const group = document.createElement("div");
+    group.className = `overview-strip__group overview-strip__group--${stage.tone}`;
+
+    const label = document.createElement("span");
+    label.className = "overview-strip__label";
+    label.textContent = stage.en === "Detect" ? "Track" : stage.en === "Decide" ? "Safety Logic" : stage.en === "Control" ? "Wayside Control" : stage.en === "Protect" ? "Train" : "Control / Supervision";
+
+    const names = document.createElement("div");
+    names.className = "overview-strip__names";
+    stage.systems.forEach((system) => {
+      const name = document.createElement(system.target ? "button" : "span");
+      name.className = "overview-strip__name";
+      if (system.target) {
+        name.type = "button";
+        name.addEventListener("click", () => switchModule(system.target));
+      }
+      name.textContent = system.en;
+      names.append(name);
+    });
+
+    group.append(label, names);
+    strip.append(group);
+
+    if (index < railwayOverviewStages.length - 1) {
+      const arrow = document.createElement("span");
+      arrow.className = "overview-strip__arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      strip.append(arrow);
+    }
+  });
+
+  const details = document.createElement("section");
+  details.className = "overview-details";
+  details.setAttribute("aria-label", "Core equipment and systems");
+
+  railwayOverviewStages.forEach((stage) => {
+    const block = document.createElement("article");
+    block.className = `overview-detail overview-detail--${stage.tone}`;
+    const heading = document.createElement("h4");
+    heading.innerHTML = `<span>${stage.number}</span>${stage.en}<small>${stage.zh}</small>`;
+    block.append(heading);
+
+    stage.systems.forEach((system) => {
+      const item = document.createElement("div");
+      item.className = "overview-equipment";
+      const name = document.createElement(system.target ? "button" : "div");
+      name.className = "overview-equipment__name";
+      if (system.target) {
+        name.type = "button";
+        name.addEventListener("click", () => switchModule(system.target));
+      }
+      name.innerHTML = `<strong>${system.en}</strong>${system.fullName ? `<span>${system.fullName}</span>` : ""}<small>${system.zh}</small>`;
+      const description = document.createElement("p");
+      description.innerHTML = `${system.description}<span>${system.descriptionZh}</span>`;
+      item.append(name, description);
+      block.append(item);
+    });
+    details.append(block);
+  });
+
+  systemsCardBoard.append(intro, flow, strip, details);
+
   systemsCardBoard.classList.remove("hidden");
-  setDiagramCaption("Railway Systems｜鐵道系統", [
-    "Railway Systems groups the project into six engineering domains.",
-    "The cards show the main boundaries between infrastructure, rolling stock, power, communication, signalling and operations control.",
-  ]);
-  setStatus("Systems Overview｜系統總覽", "green");
+  setDiagramCaption();
+  setStatus("Signalling Functional Flow｜號誌功能流程", "green");
 }
 
 function wrapLearningMapLines(text, maxCharsPerLine = 18) {
@@ -2622,8 +2716,10 @@ function prepareDiagramSurface(moduleName) {
   const showLearningMap = moduleName === "learning";
   const showSystemMap = moduleName === "layout";
   const showSystems = moduleName === "railway-systems";
+  workspace?.classList.toggle("system-overview-page", showSystems);
   workspace?.classList.toggle("learning-map-page", showLearningMap);
   workspace?.classList.toggle("system-map-page", showSystemMap);
+  heroLab?.classList.toggle("system-overview-page", showSystems);
   heroLab?.classList.toggle("learning-map-page", showLearningMap);
   heroLab?.classList.toggle("system-map-page", showSystemMap);
   trackBoard.classList.toggle("show-systems", showSystems);
