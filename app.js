@@ -1622,7 +1622,7 @@ function renderBlocks() {
   else setStatus("允許行車", "green");
 }
 
-function renderLayout() {
+function renderLegacyLayout() {
   const layoutGroup = document.querySelector("#layout-equipment");
   layoutGroup.replaceChildren();
   if (!systemMapPanel) return;
@@ -1989,6 +1989,179 @@ function renderLayout() {
   systemMapPanel.append(header, architecture, relationshipsSection);
 
   selectedTerm.textContent = "Architecture View｜架構視圖";
+  setStatus("System Map｜系統地圖", "green");
+}
+
+function renderLayout() {
+  const layoutGroup = document.querySelector("#layout-equipment");
+  layoutGroup.replaceChildren();
+  if (!systemMapPanel) return;
+
+  const nodes = {
+    ctc: { en: "CTC", full: "Centralized Traffic Control", zh: "中央行車控制", role: "Control / Supervision", target: "ctc" },
+    ats: { en: "ATS", full: "Automatic Train Supervision", zh: "列車自動監督", role: "Control / Supervision", target: "ats" },
+    interlocking: { en: "Interlocking", zh: "聯鎖系統", role: "Safety logic", target: "interlocking" },
+    signal: { en: "Signal", zh: "號誌機", role: "Wayside indication" },
+    trackCircuit: { en: "Track Circuit", zh: "軌道電路", role: "Train detection", target: "detection" },
+    axleCounter: { en: "Axle Counter", zh: "計軸器", role: "Train detection", target: "detection" },
+    turnout: { en: "Turnout / Points", zh: "道岔", role: "Physical track structure", target: "turnout" },
+    pointMachine: { en: "Point Machine", zh: "轉轍器", role: "Drive, lock and detection", target: "point" },
+    crossing: { en: "Level Crossing Protection", zh: "平交道保護", role: "Track crossing protection", target: "crossing" },
+    atp: { en: "On-board ATP", full: "Automatic Train Protection", zh: "車載列車自動防護", role: "Train protection", target: "atp" },
+  };
+
+  function createMapNode(node, options = {}) {
+    const element = document.createElement(node.target ? "button" : "article");
+    element.className = `location-map__node${options.core ? " location-map__node--core" : ""}`;
+    if (node.target) {
+      element.type = "button";
+      element.addEventListener("click", () => switchModule(node.target));
+    }
+    element.innerHTML = `
+      <strong>${node.en}</strong>
+      ${node.full ? `<span>${node.full}</span>` : ""}
+      <span>${node.zh}</span>
+      <small>${node.role}</small>
+    `;
+    return element;
+  }
+
+  function createRelationship(en, zh, type = "information", direction = "both") {
+    const relationship = document.createElement("div");
+    relationship.className = `location-map__relationship location-map__relationship--${type}`;
+    const arrow = direction === "down" ? "↓" : direction === "up" ? "↑" : "↕";
+    relationship.innerHTML = `<span aria-hidden="true">${arrow}</span><small>${en}<br>${zh}</small>`;
+    return relationship;
+  }
+
+  function createZone(number, en, zh, modifier) {
+    const zone = document.createElement("section");
+    zone.className = `location-map__zone location-map__zone--${modifier}`;
+    const header = document.createElement("header");
+    header.className = "location-map__zone-header";
+    header.innerHTML = `<span>${number}</span><div><strong>${en}</strong><small>${zh}</small></div>`;
+    zone.append(header);
+    return zone;
+  }
+
+  systemMapPanel.replaceChildren();
+  systemMapPanel.className = "system-map location-map";
+
+  const header = document.createElement("header");
+  header.className = "location-map__header";
+  header.innerHTML = `
+    <p class="location-map__eyebrow">Railway Signalling Knowledge Website</p>
+    <h2>System Map｜系統地圖</h2>
+    <h3>Where are signalling systems and equipment located, and how are they connected?</h3>
+    <strong>號誌系統與設備大致位在哪裡？彼此如何連接？</strong>
+    <p>This map shows a simplified, location-based view of a typical signalling architecture.</p>
+    <p>本圖以實際位置呈現典型號誌架構；實際整合方式會依路線與系統設計而異。</p>
+  `;
+
+  const architecture = document.createElement("div");
+  architecture.className = "location-map__architecture";
+
+  const controlZone = createZone("01", "Control Centre", "控制中心", "control");
+  const controlNodes = document.createElement("div");
+  controlNodes.className = "location-map__control-nodes";
+  controlNodes.append(createMapNode(nodes.ctc), createMapNode(nodes.ats));
+  const controlNote = document.createElement("p");
+  controlNote.className = "location-map__zone-note";
+  controlNote.textContent = "Control / supervision side｜控制與監督端";
+  controlZone.append(controlNodes, controlNote);
+
+  const centreRelationship = createRelationship(
+    "Operational Command ↓ · Status / Indication ↑",
+    "操作／控制指令 ↓ · 狀態資訊 ↑",
+    "mixed"
+  );
+  centreRelationship.classList.add("location-map__relationship--major");
+
+  const stationZone = createZone("02", "Station / Equipment Room", "車站／設備室", "station");
+  const coreWrap = document.createElement("div");
+  coreWrap.className = "location-map__core";
+  coreWrap.append(createMapNode(nodes.interlocking, { core: true }));
+  stationZone.append(coreWrap);
+
+  const fieldBridge = document.createElement("div");
+  fieldBridge.className = "location-map__field-bridge";
+  fieldBridge.innerHTML = `<span>Interlocking interfaces</span><small>聯鎖與現場設備介面</small>`;
+
+  const tracksideZone = createZone("03", "Trackside", "軌旁", "trackside");
+  const equipmentGrid = document.createElement("div");
+  equipmentGrid.className = "location-map__equipment-grid";
+
+  const detectionBranch = document.createElement("section");
+  detectionBranch.className = "location-map__branch location-map__branch--detection";
+  detectionBranch.append(createRelationship("Track Occupancy", "軌道占用資訊", "information", "up"));
+  const detectionNodes = document.createElement("div");
+  detectionNodes.className = "location-map__detection-nodes";
+  detectionNodes.append(createMapNode(nodes.trackCircuit), createMapNode(nodes.axleCounter));
+  const detectionNote = document.createElement("p");
+  detectionNote.className = "location-map__branch-note";
+  detectionNote.textContent = "Alternative / common detection methods｜常見的不同列車偵測方式";
+  detectionBranch.append(detectionNodes, detectionNote);
+
+  const signalBranch = document.createElement("section");
+  signalBranch.className = "location-map__branch";
+  signalBranch.append(
+    createRelationship("Signal Control / Status", "號誌控制／狀態", "mixed"),
+    createMapNode(nodes.signal)
+  );
+
+  const pointBranch = document.createElement("section");
+  pointBranch.className = "location-map__branch location-map__branch--point";
+  pointBranch.append(
+    createRelationship("Command ↓ · Position / Status ↑", "控制指令 ↓ · 位置／狀態 ↑", "mixed"),
+    createMapNode(nodes.pointMachine),
+    createRelationship("Operates / Locks", "驅動／鎖定", "physical", "down"),
+    createMapNode(nodes.turnout)
+  );
+
+  const crossingBranch = document.createElement("section");
+  crossingBranch.className = "location-map__branch";
+  crossingBranch.append(
+    createRelationship("Control / Status", "控制／狀態", "mixed"),
+    createMapNode(nodes.crossing)
+  );
+  const crossingNote = document.createElement("p");
+  crossingNote.className = "location-map__branch-note";
+  crossingNote.textContent = "Integration varies by signalling architecture.｜實際整合方式依號誌系統架構而異。";
+  crossingBranch.append(crossingNote);
+
+  equipmentGrid.append(detectionBranch, signalBranch, pointBranch, crossingBranch);
+
+  const track = document.createElement("div");
+  track.className = "location-map__track";
+  track.innerHTML = `
+    <span class="location-map__track-label">Railway Track｜鐵路軌道</span>
+    <div class="location-map__rails" aria-hidden="true">
+      <i></i><i></i><i class="location-map__rail-branch"></i>
+      <span class="location-map__signal-mark"></span>
+      <span class="location-map__counter-mark"></span>
+      <span class="location-map__point-mark"></span>
+      <span class="location-map__crossing-mark"></span>
+    </div>
+  `;
+  tracksideZone.append(equipmentGrid, track);
+
+  const trainZone = createZone("04", "Train", "列車", "train");
+  const trainVisual = document.createElement("div");
+  trainVisual.className = "location-map__train-visual";
+  trainVisual.innerHTML = `<div class="location-map__train-icon" aria-hidden="true"><span></span><span></span><i></i><i></i></div>`;
+  trainVisual.append(createMapNode(nodes.atp));
+  const atpDescription = document.createElement("p");
+  atpDescription.className = "location-map__train-description";
+  atpDescription.textContent = "Supervises train movement against permitted limits.｜監控列車運行是否符合允許的行車限制。";
+  const atpNote = document.createElement("p");
+  atpNote.className = "location-map__zone-note";
+  atpNote.textContent = "Train protection interface depends on signalling architecture.｜列車防護資訊的傳輸方式依號誌系統架構而異。";
+  trainZone.append(trainVisual, atpDescription, atpNote);
+
+  architecture.append(controlZone, centreRelationship, stationZone, fieldBridge, tracksideZone, trainZone);
+  systemMapPanel.append(header, architecture);
+
+  selectedTerm.textContent = "Location & Relationships｜位置與關係";
   setStatus("System Map｜系統地圖", "green");
 }
 
