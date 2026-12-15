@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Railway Signalling Knowledge Website</title>
-    <link rel="stylesheet" href="styles.css?v=20261006-system-map" />
+    <link rel="stylesheet" href="styles.css?v=20261006-interlocking" />
   </head>
   <body>
     <main class="app-shell">
@@ -166,6 +166,8 @@
             <div class="track-grid" aria-hidden="true"></div>
             <div id="learning-map-panel" class="learning-map-panel hidden" aria-live="polite"></div>
             <div id="system-map-panel" class="system-map-panel hidden" aria-live="polite"></div>
+            <div id="interlocking-knowledge-panel" class="interlocking-knowledge-panel hidden" aria-live="polite"></div>
+            <div id="train-detection-knowledge-panel" class="train-detection-knowledge-panel hidden" aria-live="polite"></div>
             <div class="diagram-scroll" id="diagram-scroll">
             <svg class="rail-diagram" viewBox="0 0 1000 430" role="img" aria-labelledby="diagram-title">
               <title id="diagram-title">Interactive railway signaling diagram</title>
@@ -695,6 +697,6 @@
       </section>
     </main>
 
-    <script src="app.js?v=20261006-system-map"></script>
+    <script src="app.js?v=20261006-interlocking"></script>
   </body>
 </html>

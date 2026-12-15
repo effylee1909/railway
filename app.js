@@ -780,6 +780,8 @@ const systemsCardBoard = document.querySelector("#systems-card-board");
 const diagramCaption = document.querySelector("#diagram-caption");
 const learningMapPanel = document.querySelector("#learning-map-panel");
 const systemMapPanel = document.querySelector("#system-map-panel");
+const interlockingKnowledgePanel = document.querySelector("#interlocking-knowledge-panel");
+const trainDetectionKnowledgePanel = document.querySelector("#train-detection-knowledge-panel");
 const knowledgeTitle = document.querySelector("#knowledge-title");
 const knowledgeGrid = document.querySelector("#knowledge-grid");
 const handbookGrid = document.querySelector("#handbook-grid");
@@ -2165,6 +2167,237 @@ function renderLayout() {
   setStatus("System Map｜系統地圖", "green");
 }
 
+function renderInterlockingKnowledgePage(occupied) {
+  if (!interlockingKnowledgePanel) return;
+
+  const isConflict = selectedRoute === "conflict";
+  const isRouteB = selectedRoute === "B" || isConflict;
+  const trackClear = !(isRouteB && occupied);
+  const pointCorrect = true;
+  const conflictClear = !isConflict;
+  const routeSafe = trackClear && pointCorrect && conflictClear;
+  const requestedRoute = isRouteB ? "Route B" : "Route A";
+  const decisionTitle = routeSafe ? `${requestedRoute} Established` : `${requestedRoute} Rejected`;
+  const decisionZh = routeSafe ? `${requestedRoute} 已建立` : `${requestedRoute} 無法建立`;
+  const decisionReason = !conflictClear
+    ? "Conflicting Route is not satisfied: Route A is already protected.｜衝突進路條件不成立：Route A 已受保護。"
+    : !trackClear
+      ? "Track Occupancy is not satisfied: Platform B is occupied.｜軌道占用條件不成立：月台 B 已被列車占用。"
+      : "All demonstrated safety conditions are satisfied.｜示範中的安全條件均已成立。";
+  const routePath = isRouteB
+    ? "M 110 170 L 355 170 L 520 275 L 870 275"
+    : "M 110 170 L 870 170";
+  const pointPosition = isRouteB ? "Reverse｜反位" : "Normal｜定位";
+  const signalState = routeSafe ? "Proceed｜允許" : "Stop｜停止";
+
+  const stateRow = (label, zh, passed, detail) => `
+    <div class="interlocking-example__check ${passed ? "is-safe" : "is-unsafe"}">
+      <span aria-hidden="true">${passed ? "✓" : "✕"}</span>
+      <div><strong>${label}</strong><small>${zh}</small><p>${detail}</p></div>
+    </div>
+  `;
+
+  interlockingKnowledgePanel.replaceChildren();
+  interlockingKnowledgePanel.className = "interlocking-page";
+  interlockingKnowledgePanel.innerHTML = `
+    <header class="interlocking-hero">
+      <p class="knowledge-page__eyebrow">01 · Safety Logic｜安全邏輯</p>
+      <h2>Interlocking</h2>
+      <strong>聯鎖系統</strong>
+      <h3>The safety logic at the heart of railway signalling.</h3>
+      <p>鐵道號誌系統中負責安全判斷的核心。</p>
+      <div class="interlocking-hero__statement">
+        <p>Before a route is established, the interlocking verifies that the required safety conditions are satisfied.</p>
+        <span>建立進路前，聯鎖系統會確認相關安全條件是否成立。</span>
+      </div>
+    </header>
+
+    <section class="knowledge-page__section" aria-labelledby="interlocking-context-title">
+      <header class="knowledge-page__section-header">
+        <span>02</span><div><h3 id="interlocking-context-title">Where is it?</h3><p>它在系統中的哪裡？</p></div>
+      </header>
+      <div class="interlocking-context">
+        <div class="interlocking-context__top">
+          <button type="button" data-knowledge-target="ctc"><strong>CTC</strong><span>中央行車控制</span></button>
+          <button type="button" data-knowledge-target="ats"><strong>ATS</strong><span>列車自動監督</span></button>
+        </div>
+        <div class="interlocking-context__connector"><span>↕</span><small>Command / Status<br>指令／狀態</small></div>
+        <div class="interlocking-context__core"><strong>INTERLOCKING</strong><span>聯鎖系統</span><small>Safety Logic｜安全邏輯</small></div>
+        <div class="interlocking-context__branches" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="interlocking-context__bottom">
+          <button type="button" data-knowledge-target="detection"><strong>Track Circuit / Axle Counter</strong><span>軌道電路／計軸器</span></button>
+          <article><strong>Signal</strong><span>號誌機</span></article>
+          <button type="button" data-knowledge-target="point"><strong>Point Machine</strong><span>轉轍器</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="interlocking-inputs-title">
+      <header class="knowledge-page__section-header">
+        <span>03</span><div><h3 id="interlocking-inputs-title">What does it know?</h3><p>它需要知道什麼？</p></div>
+      </header>
+      <div class="interlocking-input-cards">
+        <article><span>01</span><h4>Route Request</h4><strong>進路請求</strong><p>Where should the train go?</p><small>列車要建立哪一條進路？</small></article>
+        <article><span>02</span><h4>Track Occupancy</h4><strong>軌道占用</strong><p>Are the required track sections clear?</p><small>相關軌道區段是否淨空？</small></article>
+        <article><span>03</span><h4>Point Position</h4><strong>道岔位置</strong><p>Are the required points correctly detected?</p><small>相關道岔是否位於要求的位置，並取得正確位置狀態？</small></article>
+        <article><span>04</span><h4>Conflicting Route</h4><strong>衝突進路</strong><p>Does another route conflict with this route?</p><small>是否已有與此進路衝突的其他進路？</small></article>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="interlocking-logic-title">
+      <header class="knowledge-page__section-header">
+        <span>04</span><div><h3 id="interlocking-logic-title">How does it work?</h3><p>它怎麼運作？</p></div>
+      </header>
+      <div class="interlocking-logic">
+        <div class="interlocking-logic__group">
+          <span>INPUTS｜輸入</span>
+          <ul><li>Route Request</li><li>Track Occupancy</li><li>Point Position</li><li>Conflict Status</li></ul>
+        </div>
+        <div class="interlocking-logic__arrow" aria-hidden="true">→</div>
+        <div class="interlocking-logic__core"><span>INTERLOCKING</span><strong>Safety Check</strong><small>安全邏輯</small></div>
+        <div class="interlocking-logic__arrow" aria-hidden="true">→</div>
+        <div class="interlocking-logic__group">
+          <span>OUTPUTS｜輸出</span>
+          <ul><li>Point Command</li><li>Signal Control</li><li>Route Established / Rejected</li></ul>
+        </div>
+      </div>
+      <p class="knowledge-page__caption">Interlocking checks the inputs before issuing permitted commands or rejecting the route. Point Machine then operates and locks the physical turnout.｜聯鎖確認輸入條件後，才發出允許的控制命令或拒絕進路；Point Machine 再負責驅動與鎖定實體道岔。</p>
+    </section>
+
+    <section class="knowledge-page__section interlocking-action" aria-labelledby="interlocking-action-title">
+      <header class="knowledge-page__section-header">
+        <span>05</span><div><h3 id="interlocking-action-title">Signalling in Action</h3><p>聯鎖如何作用於現場</p></div>
+      </header>
+      <div class="interlocking-action__intro">
+        <p>See how track occupancy, point position and signal status come together in a simplified interlocking scenario.</p>
+        <span>透過簡化的聯鎖情境，理解軌道占用、道岔位置與號誌狀態如何共同影響進路建立。</span>
+      </div>
+      <div class="interlocking-action__controls" aria-label="Signalling scenario controls">
+        <div class="interlocking-example__routes" role="group" aria-label="Requested route">
+          <button type="button" data-interlocking-route="A" aria-pressed="${selectedRoute === "A"}">Route A</button>
+          <button type="button" data-interlocking-route="B" aria-pressed="${selectedRoute === "B"}">Route B</button>
+          <button type="button" data-interlocking-route="conflict" aria-pressed="${isConflict}">Conflict Test</button>
+        </div>
+        <label><input type="checkbox" data-interlocking-occupied ${occupied ? "checked" : ""}><span>Platform B Occupied<br><small>月台 B 佔用</small></span></label>
+      </div>
+      <div class="interlocking-action__scene">
+        <svg class="interlocking-action__diagram" viewBox="0 0 1000 430" role="img" aria-labelledby="interlocking-scene-title interlocking-scene-desc">
+          <title id="interlocking-scene-title">Simplified physical interlocking scene</title>
+          <desc id="interlocking-scene-desc">${requestedRoute}, with ${pointPosition} point position and signal at ${signalState}.</desc>
+          <line class="rail" x1="85" y1="170" x2="915" y2="170"></line>
+          <line class="rail" x1="520" y1="275" x2="915" y2="275"></line>
+          <line class="switch-rail" x1="355" y1="170" x2="520" y2="275"></line>
+          <line class="platform-line" x1="650" y1="128" x2="875" y2="128"></line>
+          <line class="platform-line" x1="650" y1="317" x2="875" y2="317"></line>
+          <text class="diagram-label" x="720" y="112">Platform A</text>
+          <text class="diagram-label" x="720" y="348">Platform B</text>
+          <path class="route-line ${routeSafe ? "" : "blocked"}" d="${routePath}"></path>
+
+          <g class="interlocking-action__signal" transform="translate(105 76)">
+            <line class="signal-post" x1="0" y1="20" x2="0" y2="82"></line>
+            <rect class="signal-head" x="-18" y="0" width="36" height="48" rx="8"></rect>
+            <circle class="lamp ${routeSafe ? "green" : "red"}" cx="0" cy="24" r="9"></circle>
+            <text class="interlocking-action__svg-label" x="-36" y="105">Signal</text>
+          </g>
+          <g class="interlocking-action__signal" transform="translate(890 ${isRouteB ? 181 : 76})">
+            <line class="signal-post" x1="0" y1="20" x2="0" y2="82"></line>
+            <rect class="signal-head" x="-18" y="0" width="36" height="48" rx="8"></rect>
+            <circle class="lamp ${routeSafe ? "green" : "red"}" cx="0" cy="24" r="9"></circle>
+          </g>
+
+          <g class="interlocking-action__train" transform="translate(205 144)">
+            <rect class="train-body" width="92" height="42" rx="10"></rect>
+            <rect class="train-window" x="14" y="10" width="20" height="12" rx="3"></rect>
+            <rect class="train-window" x="42" y="10" width="20" height="12" rx="3"></rect>
+            <text class="interlocking-action__train-label" x="70" y="25">T1</text>
+          </g>
+          ${occupied ? `<g class="interlocking-action__train" transform="translate(700 249)"><rect class="train-body" width="92" height="42" rx="10"></rect><rect class="train-window" x="14" y="10" width="20" height="12" rx="3"></rect><rect class="train-window" x="42" y="10" width="20" height="12" rx="3"></rect><text class="interlocking-action__train-label" x="70" y="25">T2</text></g>` : ""}
+
+          <g class="interlocking-action__point-machine" transform="translate(330 225)">
+            <rect x="0" y="0" width="154" height="58" rx="6"></rect>
+            <text x="77" y="23">Point Machine</text>
+            <text x="77" y="42">drives / locks / detects</text>
+          </g>
+          <line class="interlocking-action__equipment-link" x1="382" y1="225" x2="382" y2="184"></line>
+          <text class="interlocking-action__svg-label" x="365" y="155">Turnout / Points</text>
+          <text class="interlocking-action__route-label ${routeSafe ? "" : "is-blocked"}" x="505" y="87">${requestedRoute} · ${routeSafe ? "Established" : "Rejected"}</text>
+        </svg>
+      </div>
+      <div class="interlocking-action__states" aria-label="Current signalling state">
+        <div><span>Route</span><strong>${requestedRoute}</strong></div>
+        <div><span>Track Occupancy</span><strong>${occupied ? "Platform B Occupied" : "Clear"}</strong></div>
+        <div><span>Point Position</span><strong>${pointPosition}</strong></div>
+        <div><span>Signal Status</span><strong class="${routeSafe ? "is-safe" : "is-unsafe"}">${signalState}</strong></div>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="interlocking-conditions-title">
+      <header class="knowledge-page__section-header">
+        <span>06</span><div><h3 id="interlocking-conditions-title">Safety Conditions</h3><p>安全條件</p></div>
+      </header>
+      <div class="interlocking-condition-grid">
+        <article><span>01</span><h4>Track Clear</h4><p>相關進路所需的軌道區段必須符合安全建立進路所需的占用條件。</p></article>
+        <article><span>02</span><h4>Points Correct &amp; Detected</h4><p>相關道岔必須位於要求的位置，並取得正確的位置／狀態回報。</p></article>
+        <article><span>03</span><h4>No Conflicting Route</h4><p>不得存在與要求進路互相衝突的已建立或受保護進路。</p></article>
+        <article><span>04</span><h4>Required Protection Conditions Satisfied</h4><p>其他由 signalling design 定義的必要防護條件必須成立。</p></article>
+      </div>
+      <aside class="knowledge-page__note"><strong>Engineering Note</strong><p>Actual interlocking conditions depend on railway rules, signalling principles and system design.</p><span>實際聯鎖條件會依鐵路規章、號誌原則與系統設計而有所不同。</span></aside>
+    </section>
+
+    <section class="knowledge-page__section interlocking-example" aria-labelledby="interlocking-example-title">
+      <header class="knowledge-page__section-header">
+        <span>07</span><div><h3 id="interlocking-example-title">Interactive Route Example</h3><p>進路建立範例</p></div>
+      </header>
+      <div class="interlocking-example__flow">
+        <div class="interlocking-example__request"><span>INPUT｜輸入</span><strong>${requestedRoute} Requested</strong><small>要求建立 ${requestedRoute}</small></div>
+        <div class="interlocking-example__checks">
+          ${stateRow("Track Clear", "軌道淨空", trackClear, trackClear ? "Required sections are available.｜所需區段可用。" : "Platform B is occupied.｜月台 B 已占用。")}
+          ${stateRow("Point Position Correct", "道岔位置正確", pointCorrect, isRouteB ? "Reverse position is correctly detected.｜已正確偵測轉向位置。" : "Normal position is correctly detected.｜已正確偵測直向位置。")}
+          ${stateRow("No Conflicting Route", "無衝突進路", conflictClear, conflictClear ? "No protected route conflicts.｜沒有受保護進路衝突。" : "Route A conflicts with this request.｜Route A 與本次要求衝突。")}
+        </div>
+        <div class="interlocking-example__decision ${routeSafe ? "is-safe" : "is-unsafe"}" role="status">
+          <span aria-hidden="true">${routeSafe ? "✓" : "✕"}</span><div><small>DECISION｜判斷結果</small><strong>${decisionTitle}</strong><p>${decisionZh}</p></div>
+        </div>
+      </div>
+      <p class="interlocking-example__reason">${decisionReason}</p>
+      <p class="knowledge-page__caption">${routeSafe ? "Signal may be cleared according to the signalling logic.｜號誌可依號誌邏輯進入允許行車的狀態。" : "Route cannot be established until the failed safety condition is resolved.｜安全條件恢復前，進路不能建立。"}</p>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="interlocking-related-title">
+      <header class="knowledge-page__section-header">
+        <span>08</span><div><h3 id="interlocking-related-title">Related Systems</h3><p>相關系統</p></div>
+      </header>
+      <div class="interlocking-related">
+        <button type="button" data-knowledge-target="detection"><strong>Train Detection</strong><span>列車偵測</span><small>Provides track occupancy information.</small></button>
+        <div aria-hidden="true">→</div>
+        <article><strong>Interlocking</strong><span>聯鎖系統</span><small>Performs safety logic.</small></article>
+        <div aria-hidden="true">→</div>
+        <div class="interlocking-related__outputs">
+          <article><strong>Signal</strong><span>號誌機</span><small>Provides movement indication.</small></article>
+          <button type="button" data-knowledge-target="point"><strong>Point Machine</strong><span>轉轍器</span><small>Moves, locks and detects turnout position.</small></button>
+        </div>
+      </div>
+    </section>
+  `;
+
+  interlockingKnowledgePanel.querySelectorAll("[data-knowledge-target]").forEach((button) => {
+    button.addEventListener("click", () => switchModule(button.dataset.knowledgeTarget));
+  });
+  interlockingKnowledgePanel.querySelectorAll("[data-interlocking-route]").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedRoute = button.dataset.interlockingRoute;
+      if (selectedRoute === "conflict") occupyPlatform.checked = false;
+      renderInterlocking();
+    });
+  });
+  interlockingKnowledgePanel.querySelectorAll("[data-interlocking-occupied]").forEach((checkbox) => {
+    checkbox.addEventListener("change", (event) => {
+      occupyPlatform.checked = event.target.checked;
+      renderInterlocking();
+    });
+  });
+}
+
 function renderInterlocking() {
   const routeGroup = document.querySelector("#interlocking-route");
   const signalGroup = document.querySelector("#interlocking-signals");
@@ -2223,6 +2456,7 @@ function renderInterlocking() {
       : "衝突進路 / Conflicting Route：未偵測到衝突"
   );
   setStatus(text, tone);
+  renderInterlockingKnowledgePage(occupied);
 }
 
 function renderTurnout() {
@@ -2641,6 +2875,201 @@ function renderEtcs() {
   }
 }
 
+function renderTrainDetectionKnowledgePage(occupied) {
+  if (!trainDetectionKnowledgePanel) return;
+
+  const isTrackCircuit = detectionType === "track-circuit";
+  const stateEn = occupied ? "Occupied" : "Clear";
+  const stateZh = occupied ? "已占用" : "未占用";
+  const stateClass = occupied ? "is-occupied" : "is-clear";
+  const trainX = occupied ? 452 : 80;
+  const detectionExplanationText = isTrackCircuit
+    ? occupied
+      ? "Wheelsets shunt the rails and change the detected electrical condition.｜輪軸分路使偵測到的電氣條件改變。"
+      : "The energized detection state indicates a clear section under normal conditions.｜在正常條件下，受電偵測狀態表示區段未占用。"
+    : occupied
+      ? "Four axles entered and none exited in this simplified example.｜此簡化範例中有四軸進入，尚無車軸離開。"
+      : "Entry and exit counts are balanced with valid clear conditions.｜進出計數平衡，且符合有效的區段未占用條件。";
+
+  trainDetectionKnowledgePanel.replaceChildren();
+  trainDetectionKnowledgePanel.className = "train-detection-page";
+  trainDetectionKnowledgePanel.innerHTML = `
+    <header class="detection-hero">
+      <p class="knowledge-page__eyebrow">01 · Track Occupancy｜軌道占用</p>
+      <h2>Train Detection</h2>
+      <strong>列車偵測</strong>
+      <h3>Knowing whether a track section is occupied.</h3>
+      <p>判斷軌道區段是否有列車占用。</p>
+      <div class="detection-hero__statement">
+        <p>Train detection systems determine track occupancy and provide essential information for safe route setting and train movement protection.</p>
+        <span>列車偵測系統判斷軌道區段的占用狀態，為安全進路建立與列車運行防護提供重要資訊。</span>
+      </div>
+    </header>
+
+    <section class="knowledge-page__section" aria-labelledby="detection-definition-title">
+      <header class="knowledge-page__section-header">
+        <span>02</span><div><h3 id="detection-definition-title">What is Train Detection?</h3><p>什麼是列車偵測？</p></div>
+      </header>
+      <p class="detection-section-intro">A train detection system identifies whether a defined track section is clear or occupied.｜列車偵測系統用於判斷指定軌道區段為未占用或已占用。</p>
+      <div class="detection-state-pair">
+        <article class="is-clear"><span class="detection-state-icon" aria-hidden="true">○</span><div><h4>CLEAR</h4><strong>未占用</strong></div><p>No train detected in the section.<small>在有效運作條件下，區段回報為未占用。</small></p></article>
+        <article class="is-occupied"><span class="detection-state-icon" aria-hidden="true">■</span><div><h4>OCCUPIED</h4><strong>已占用</strong></div><p>Train presence detected within the section.<small>偵測到列車位於區段內，區段回報為已占用。</small></p></article>
+      </div>
+      <aside class="knowledge-page__note"><strong>Technical Note</strong><p>Clear and Occupied are simplified introductory states. Real systems may also represent fault, unknown, disturbed or other restrictive states.</p><span>未占用與已占用是簡化入門狀態；實際系統亦可能表示故障、未知、受干擾或其他限制性狀態。</span></aside>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="detection-importance-title">
+      <header class="knowledge-page__section-header">
+        <span>03</span><div><h3 id="detection-importance-title">Why is it Important?</h3><p>為什麼它很重要？</p></div>
+      </header>
+      <div class="detection-importance-grid">
+        <article><span aria-hidden="true">S</span><h4>Safety</h4><strong>安全性</strong><p>Provides occupancy information used to prevent unsafe train movements.</p><small>提供軌道占用資訊，協助避免不安全的列車運行。</small></article>
+        <article><span aria-hidden="true">I</span><h4>Interlocking</h4><strong>聯鎖系統</strong><p>Provides occupancy information for route-setting and signalling decisions.</p><small>提供進路建立與號誌控制所需的軌道占用資訊。</small></article>
+        <article><span aria-hidden="true">R</span><h4>Reliable Operation</h4><strong>可靠運行</strong><p>Supports reliable monitoring of track section occupancy.</p><small>支援軌道區段占用狀態的可靠監控。</small></article>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="detection-types-title">
+      <header class="knowledge-page__section-header">
+        <span>04</span><div><h3 id="detection-types-title">Types of Train Detection</h3><p>列車偵測的類型</p></div>
+      </header>
+      <div class="detection-type-grid">
+        <article><div class="detection-type-visual detection-type-visual--circuit" aria-hidden="true"><span>TX</span><i></i><b>RX</b></div><h4>Track Circuit</h4><strong>軌道電路</strong><p>Uses electrical characteristics of the rails to detect train occupancy.</p><small>利用鋼軌構成的電氣迴路特性偵測列車占用。</small></article>
+        <article><div class="detection-type-visual detection-type-visual--counter" aria-hidden="true"><span>IN</span><i>Section A</i><b>OUT</b></div><h4>Axle Counter</h4><strong>計軸器</strong><p>Counts axles entering and leaving a defined track section to determine occupancy.</p><small>透過計算進出指定軌道區段的車軸數，判斷區段占用狀態。</small></article>
+      </div>
+      <p class="knowledge-page__caption">Track Circuit and Axle Counter are different detection technologies; they are shown as alternatives, not sequential processing steps.｜軌道電路與計軸器是不同的偵測技術，此處以不同方案呈現，並非串聯處理步驟。</p>
+    </section>
+
+    <section class="knowledge-page__section detection-demo" aria-labelledby="detection-demo-title">
+      <header class="knowledge-page__section-header">
+        <span>05</span><div><h3 id="detection-demo-title">See it in Action</h3><p>互動示範：列車偵測如何運作？</p></div>
+      </header>
+      <div class="detection-demo__selectors">
+        <div><span>Technology｜偵測技術</span><div class="detection-segment" role="group" aria-label="Detection technology"><button type="button" data-detection-tech="track-circuit" aria-pressed="${isTrackCircuit}">Track Circuit<small>軌道電路</small></button><button type="button" data-detection-tech="axle-counter" aria-pressed="${!isTrackCircuit}">Axle Counter<small>計軸器</small></button></div></div>
+        <div><span>Train Position｜列車位置</span><div class="detection-segment" role="group" aria-label="Train position"><button type="button" data-detection-position="outside" aria-pressed="${!occupied}">Outside Section<small>位於區段外</small></button><button type="button" data-detection-position="inside" aria-pressed="${occupied}">Inside Section<small>進入區段</small></button></div></div>
+      </div>
+      <div class="detection-demo__scene ${stateClass}">
+        <svg viewBox="0 0 1000 390" role="img" aria-labelledby="detection-scene-title detection-scene-desc">
+          <title id="detection-scene-title">Section A train detection demonstration</title>
+          <desc id="detection-scene-desc">${isTrackCircuit ? "Track Circuit" : "Axle Counter"}; train ${occupied ? "inside" : "outside"} Section A; section ${stateEn}.</desc>
+          <rect class="detection-demo__section" x="270" y="96" width="570" height="190" rx="8"></rect>
+          <line class="detection-demo__rail" x1="65" y1="190" x2="935" y2="190"></line>
+          <line class="detection-demo__rail" x1="65" y1="222" x2="935" y2="222"></line>
+          <line class="detection-demo__boundary" x1="270" y1="72" x2="270" y2="310"></line>
+          <line class="detection-demo__boundary" x1="840" y1="72" x2="840" y2="310"></line>
+          <text class="detection-demo__label" x="555" y="127">SECTION A｜偵測區段 A</text>
+          <text class="detection-demo__state-label" x="555" y="270">${stateEn.toUpperCase()}｜${stateZh}</text>
+          <g class="detection-demo__train" transform="translate(${trainX} 154)">
+            <rect class="train-body" width="150" height="70" rx="12"></rect><rect class="train-window" x="20" y="15" width="30" height="18" rx="3"></rect><rect class="train-window" x="60" y="15" width="30" height="18" rx="3"></rect><rect class="train-window" x="100" y="15" width="30" height="18" rx="3"></rect>
+            <circle cx="30" cy="72" r="10"></circle><circle cx="60" cy="72" r="10"></circle><circle cx="100" cy="72" r="10"></circle><circle cx="130" cy="72" r="10"></circle>
+          </g>
+          ${isTrackCircuit ? `<g class="detection-demo__tech"><rect x="286" y="314" width="104" height="48" rx="6"></rect><text x="338" y="343">TX / Source</text><rect x="720" y="314" width="104" height="48" rx="6"></rect><text x="772" y="343">Receiver</text><path d="M390 338 H720"></path>${occupied ? `<path class="detection-demo__shunt" d="M510 190 V222"></path><text x="555" y="370">Wheelset shunt｜輪軸分路</text>` : `<text x="555" y="370">Energized / detected clear｜受電／偵測未占用</text>`}</g>` : `<g class="detection-demo__tech"><rect x="244" y="304" width="76" height="58" rx="6"></rect><text x="282" y="328">ENTRY</text><text x="282" y="348">${occupied ? 4 : 0}</text><rect x="812" y="304" width="76" height="58" rx="6"></rect><text x="850" y="328">EXIT</text><text x="850" y="348">0</text><text x="555" y="350">Difference = ${occupied ? 4 : 0}｜差值 = ${occupied ? 4 : 0}</text></g>`}
+        </svg>
+      </div>
+      <div class="detection-demo__readout">
+        <div><span>Detection Status｜偵測狀態</span><strong class="${stateClass}">${stateEn}｜${stateZh}</strong><p>${detectionExplanationText}</p></div>
+        ${!isTrackCircuit ? `<div><span>Simplified Count Example｜簡化計數範例</span><strong>Entry ${occupied ? 4 : 0} − Exit 0 = ${occupied ? 4 : 0}</strong><p>Assumes one four-axle train entering Section A. Returning to Outside shows a separate valid clear example, not an operational reset command.｜假設一列四軸列車進入；切回區段外表示另一個有效未占用範例，並非操作重置命令。</p></div>` : ""}
+        <div class="detection-demo__output"><span>Output to Interlocking｜傳送至聯鎖系統</span><strong>Track Section: ${stateEn}</strong><p>軌道區段：${stateZh}</p><small>Occupancy is an input to safety decisions, not a command to clear a signal or establish a route.｜占用資訊是安全判斷的輸入，不是開放號誌或建立進路的直接命令。</small></div>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="detection-principles-title">
+      <header class="knowledge-page__section-header">
+        <span>06</span><div><h3 id="detection-principles-title">How it Works</h3><p>運作原理</p></div>
+      </header>
+      <div class="detection-principle-grid">
+        <article class="detection-principle-panel">
+          <header><h4>Track Circuit</h4><strong>軌道電路</strong></header>
+          <figure class="detection-principle-diagram is-clear">
+            <figcaption><strong>CLEAR</strong><span>未占用</span></figcaption>
+            <svg viewBox="0 0 520 205" role="img" aria-label="Clear track circuit with source, rails and receiver">
+              <rect class="principle-device" x="18" y="72" width="92" height="58" rx="6"></rect><text class="principle-device-label" x="64" y="96">Source</text><text class="principle-device-sub" x="64" y="116">電源／發送端</text>
+              <line class="principle-rail" x1="128" y1="76" x2="390" y2="76"></line><line class="principle-rail" x1="128" y1="128" x2="390" y2="128"></line>
+              <path class="principle-flow-line" d="M110 88 H380"></path><path class="principle-flow-line principle-flow-line--return" d="M380 116 H110"></path>
+              <path class="principle-arrow" d="M364 82 L380 88 L364 94"></path><path class="principle-arrow" d="M126 110 L110 116 L126 122"></path>
+              <rect class="principle-device" x="408" y="72" width="94" height="58" rx="6"></rect><text class="principle-device-label" x="455" y="96">Receiver</text><text class="principle-device-sub" x="455" y="116">接收端</text>
+              <text class="principle-rail-label" x="259" y="60">Rails｜鋼軌</text><text class="principle-result principle-result--clear" x="260" y="172">Receiver detects valid clear condition</text><text class="principle-result-sub" x="260" y="191">接收端偵測到有效的未占用狀態</text>
+            </svg>
+          </figure>
+          <figure class="detection-principle-diagram is-occupied">
+            <figcaption><strong>OCCUPIED</strong><span>已占用</span></figcaption>
+            <svg viewBox="0 0 520 220" role="img" aria-label="Occupied track circuit with a wheelset shunting the rails">
+              <rect class="principle-device" x="18" y="72" width="92" height="58" rx="6"></rect><text class="principle-device-label" x="64" y="96">Source</text><text class="principle-device-sub" x="64" y="116">電源／發送端</text>
+              <line class="principle-rail" x1="128" y1="76" x2="390" y2="76"></line><line class="principle-rail" x1="128" y1="128" x2="390" y2="128"></line>
+              <path class="principle-flow-line principle-flow-line--short" d="M110 88 H244"></path><path class="principle-flow-line principle-flow-line--return principle-flow-line--short" d="M244 116 H110"></path>
+              <g class="principle-wheelset"><circle cx="260" cy="72" r="18"></circle><circle cx="260" cy="132" r="18"></circle><line x1="260" y1="72" x2="260" y2="132"></line></g>
+              <path class="principle-shunt" d="M244 76 H260 V128 H244"></path>
+              <rect class="principle-device" x="408" y="72" width="94" height="58" rx="6"></rect><text class="principle-device-label" x="455" y="96">Receiver</text><text class="principle-device-sub" x="455" y="116">接收端</text>
+              <text class="principle-wheel-label" x="310" y="104">Wheelset｜輪軸</text><text class="principle-result principle-result--occupied" x="260" y="178">Wheelset shunts the rails</text><text class="principle-result-sub" x="260" y="198">列車輪軸形成分流路徑，接收端電氣條件改變</text>
+            </svg>
+          </figure>
+          <p class="detection-principle-note">Simplified illustration. Actual circuit arrangements vary by track circuit technology.<span>簡化示意圖，實際電路配置依軌道電路技術而異。</span></p>
+        </article>
+
+        <article class="detection-principle-panel">
+          <header><h4>Axle Counter</h4><strong>計軸器</strong></header>
+          <figure class="detection-principle-diagram is-clear">
+            <figcaption><strong>CLEAR</strong><span>未占用</span></figcaption>
+            <svg viewBox="0 0 520 205" role="img" aria-label="Clear axle counter section with balanced entry and exit counts">
+              <rect class="principle-section" x="112" y="54" width="298" height="86" rx="6"></rect><line class="principle-rail" x1="34" y1="88" x2="486" y2="88"></line><line class="principle-rail" x1="34" y1="112" x2="486" y2="112"></line>
+              <g class="principle-counter"><line x1="112" y1="42" x2="112" y2="148"></line><circle cx="112" cy="100" r="9"></circle></g><g class="principle-counter"><line x1="410" y1="42" x2="410" y2="148"></line><circle cx="410" cy="100" r="9"></circle></g>
+              <text class="principle-counter-label" x="112" y="29">Entry Detection Point</text><text class="principle-counter-sub" x="112" y="162">入口偵測點 · 0</text><text class="principle-counter-label" x="410" y="29">Exit Detection Point</text><text class="principle-counter-sub" x="410" y="162">出口偵測點 · 0</text>
+              <text class="principle-section-label" x="261" y="78">Track Section｜軌道區段</text><text class="principle-result principle-result--clear" x="260" y="185">Entry 0 − Exit 0 = 0 · Section Clear</text>
+            </svg>
+          </figure>
+          <figure class="detection-principle-diagram is-occupied">
+            <figcaption><strong>OCCUPIED</strong><span>已占用</span></figcaption>
+            <svg viewBox="0 0 520 220" role="img" aria-label="Occupied axle counter section with four axles counted at entry">
+              <rect class="principle-section" x="112" y="54" width="298" height="86" rx="6"></rect><line class="principle-rail" x1="34" y1="88" x2="486" y2="88"></line><line class="principle-rail" x1="34" y1="112" x2="486" y2="112"></line>
+              <g class="principle-counter"><line x1="112" y1="42" x2="112" y2="148"></line><circle cx="112" cy="100" r="9"></circle></g><g class="principle-counter"><line x1="410" y1="42" x2="410" y2="148"></line><circle cx="410" cy="100" r="9"></circle></g>
+              <g class="principle-mini-train"><rect x="190" y="68" width="130" height="54" rx="9"></rect><circle cx="210" cy="124" r="7"></circle><circle cx="238" cy="124" r="7"></circle><circle cx="272" cy="124" r="7"></circle><circle cx="300" cy="124" r="7"></circle></g>
+              <path class="principle-count-arrow" d="M135 38 H185"></path><path class="principle-arrow" d="M169 32 L185 38 L169 44"></path>
+              <text class="principle-counter-label" x="112" y="29">Entry Detection Point</text><text class="principle-counter-sub" x="112" y="162">入口偵測點 · 4</text><text class="principle-counter-label" x="410" y="29">Exit Detection Point</text><text class="principle-counter-sub" x="410" y="162">出口偵測點 · 0</text>
+              <text class="principle-result principle-result--occupied" x="260" y="187">Entry 4 − Exit 0 = 4 · Section Occupied</text><text class="principle-result-sub" x="260" y="207">四軸已通過入口偵測點，區段內計數差為 4</text>
+            </svg>
+          </figure>
+          <p class="detection-principle-note">Section clearance requires valid axle-count evaluation and applicable safety conditions.<span>區段解除占用須符合有效的車軸計數判斷及相關安全條件。</span></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="detection-points-title">
+      <header class="knowledge-page__section-header"><span>07</span><div><h3 id="detection-points-title">Key Points</h3><p>重點整理</p></div></header>
+      <div class="detection-key-grid">
+        <article><span>01</span><h4>Occupancy Information</h4><p>Train detection provides track section occupancy information.</p><small>列車偵測提供軌道區段占用資訊。</small></article>
+        <article><span>02</span><h4>Two Common Technologies</h4><p>Track Circuits and Axle Counters are two common detection methods.</p><small>軌道電路與計軸器是兩種常見的列車偵測方式。</small></article>
+        <article><span>03</span><h4>Interlocking Input</h4><p>Track occupancy is an important input to interlocking safety decisions.</p><small>軌道占用資訊是聯鎖系統進行安全判斷的重要依據。</small></article>
+        <article><span>04</span><h4>Fail-safe Principles</h4><p>Faults and uncertain states require restrictive safety behavior.</p><small>偵測系統必須考量故障與不確定狀態，並依安全原則採取限制性處理。</small></article>
+      </div>
+    </section>
+
+    <section class="knowledge-page__section" aria-labelledby="detection-related-title">
+      <header class="knowledge-page__section-header"><span>08</span><div><h3 id="detection-related-title">Related Systems</h3><p>相關系統</p></div></header>
+      <div class="detection-related">
+        <button type="button" data-knowledge-target="interlocking"><strong>Interlocking</strong><span>聯鎖系統</span><p>Uses track occupancy information when evaluating route safety.</p><small>依據軌道占用等資訊進行進路安全判斷。</small></button>
+        <button type="button" data-knowledge-target="blocks"><strong>Block System</strong><span>閉塞系統</span><p>Uses detection information as part of train separation arrangements.</p><small>在適用的號誌架構中，利用列車偵測資訊支援列車間隔管理。</small></button>
+      </div>
+    </section>
+  `;
+
+  trainDetectionKnowledgePanel.querySelectorAll("[data-detection-tech]").forEach((button) => {
+    button.addEventListener("click", () => {
+      detectionType = button.dataset.detectionTech;
+      document.querySelectorAll("[data-detection]").forEach((item) => item.classList.toggle("active", item.dataset.detection === detectionType));
+      renderDetection();
+    });
+  });
+  trainDetectionKnowledgePanel.querySelectorAll("[data-detection-position]").forEach((button) => {
+    button.addEventListener("click", () => {
+      detectionOccupied.checked = button.dataset.detectionPosition === "inside";
+      renderDetection();
+    });
+  });
+  trainDetectionKnowledgePanel.querySelectorAll("[data-knowledge-target]").forEach((button) => {
+    button.addEventListener("click", () => switchModule(button.dataset.knowledgeTarget));
+  });
+}
+
 function renderDetection() {
   const equipmentGroup = document.querySelector("#detection-equipment");
   const trainGroup = document.querySelector("#detection-train");
@@ -2689,6 +3118,7 @@ function renderDetection() {
 
   if (occupied) drawTrain(trainGroup, 500, 222, "DET");
   setStatus(occupied ? "區間佔用" : "區間空閒", occupied ? "red" : "green");
+  renderTrainDetectionKnowledgePage(occupied);
 }
 
 function renderAtp() {
@@ -2889,15 +3319,23 @@ function prepareDiagramSurface(moduleName) {
   const showLearningMap = moduleName === "learning";
   const showSystemMap = moduleName === "layout";
   const showSystems = moduleName === "railway-systems";
+  const showInterlockingPage = moduleName === "interlocking";
+  const showTrainDetectionPage = moduleName === "detection";
   workspace?.classList.toggle("system-overview-page", showSystems);
+  workspace?.classList.toggle("interlocking-knowledge-page", showInterlockingPage);
+  workspace?.classList.toggle("train-detection-knowledge-page", showTrainDetectionPage);
   workspace?.classList.toggle("learning-map-page", showLearningMap);
   workspace?.classList.toggle("system-map-page", showSystemMap);
   heroLab?.classList.toggle("system-overview-page", showSystems);
+  heroLab?.classList.toggle("interlocking-knowledge-page", showInterlockingPage);
+  heroLab?.classList.toggle("train-detection-knowledge-page", showTrainDetectionPage);
   heroLab?.classList.toggle("learning-map-page", showLearningMap);
   heroLab?.classList.toggle("system-map-page", showSystemMap);
   trackBoard.classList.toggle("show-systems", showSystems);
   trackBoard.classList.toggle("show-learning-map", showLearningMap);
   trackBoard.classList.toggle("show-system-map", showSystemMap);
+  trackBoard.classList.toggle("show-interlocking-page", showInterlockingPage);
+  trackBoard.classList.toggle("show-train-detection-page", showTrainDetectionPage);
   if (learningMapPanel) {
     learningMapPanel.classList.toggle("hidden", !showLearningMap);
     if (!showLearningMap) learningMapPanel.replaceChildren();
@@ -2906,13 +3344,21 @@ function prepareDiagramSurface(moduleName) {
     systemMapPanel.classList.toggle("hidden", !showSystemMap);
     if (!showSystemMap) systemMapPanel.replaceChildren();
   }
+  if (interlockingKnowledgePanel) {
+    interlockingKnowledgePanel.classList.toggle("hidden", !showInterlockingPage);
+    if (!showInterlockingPage) interlockingKnowledgePanel.replaceChildren();
+  }
+  if (trainDetectionKnowledgePanel) {
+    trainDetectionKnowledgePanel.classList.toggle("hidden", !showTrainDetectionPage);
+    if (!showTrainDetectionPage) trainDetectionKnowledgePanel.replaceChildren();
+  }
   if (systemsCardBoard) {
     systemsCardBoard.classList.toggle("hidden", !showSystems);
     if (!showSystems) systemsCardBoard.replaceChildren();
   }
   if (diagramScroll) {
-    diagramScroll.classList.toggle("hidden", showLearningMap || showSystemMap || showSystems);
-    if (!showLearningMap && !showSystemMap && !showSystems) diagramScroll.classList.remove("hidden");
+    diagramScroll.classList.toggle("hidden", showLearningMap || showSystemMap || showSystems || showInterlockingPage || showTrainDetectionPage);
+    if (!showLearningMap && !showSystemMap && !showSystems && !showInterlockingPage && !showTrainDetectionPage) diagramScroll.classList.remove("hidden");
   }
   if (moduleName !== "learning" && moduleName !== "etcs" && moduleName !== "railway-systems") {
     setDiagramCaption();
